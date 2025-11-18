@@ -1,8 +1,12 @@
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException, status, APIRouter
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from jose import jwt
 from sqlalchemy import func
 from sqlalchemy.orm import Session
+
+router = APIRouter()
+
+app = FastAPI(title="Auth & ACL System")
 
 
 from app.database import get_db, Base, engine
@@ -14,8 +18,6 @@ from app.services.auth_service import (
 )
 from .services.acl_service import check_access
 
-
-app = FastAPI(title="Auth & ACL System")
 
 # OAuth2 для получения токена
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
@@ -64,6 +66,7 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
     # Создание пользователя
     hashed_password = hash_password(user.password)
     db_user = User(
+        username=user.username,
         first_name=user.first_name,
         last_name=user.last_name,
         patronymic=user.patronymic,
@@ -87,6 +90,14 @@ def register(user: UserCreate, db: Session = Depends(get_db)):
 @app.post("/auth/login", response_model=Token)
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
     return login_for_access_token(db, form_data)
+
+
+@app.post("/auth/logout")
+def logout(
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    return {"message": "Logged out successfully"}
 
 
 
